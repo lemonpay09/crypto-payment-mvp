@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>管理后台 - 加密支付平台</title>
+
+    <style>
+
+        /* ... (大部分CSS与上一个版本一致) ... */
+
+        body { font-family: "Microsoft YaHei", "Segoe UI", "Helvetica Neue", Arial, sans-serif; background-color: #f0f2f5; color: #333; line-height: 1.6; }
+
+        .app-layout { display: flex; min-height: 100vh; }
+
+        .sidebar { width: 250px; background-color: #2c3e50; color: #ecf0f1; padding: 20px 0; position: fixed; top: 0; left: 0; bottom: 0; overflow-y: auto; box-shadow: 2px 0 5px rgba(0,0,0,0.1); z-index: 1000; }
+
+        .sidebar-header { padding: 0 20px 20px 20px; text-align: center; border-bottom: 1px solid #34495e; }
+
+        .sidebar-header h3 { margin: 0; font-size: 1.5em; color: #fff; }
+
+        .sidebar-user { padding: 15px 20px; font-size: 0.9em; border-bottom: 1px solid #34495e;}
+
+        .sidebar-user span { font-weight: bold; }
+
+        .sidebar ul { list-style-type: none; padding: 15px 0; }
+
+        .sidebar li button { display: block; width: calc(100% - 40px); margin: 5px 20px; text-align: left; background-color: transparent; border: none; color: #bdc3c7; padding: 12px 15px; border-radius: 4px; cursor: pointer; font-size: 1em; transition: background-color 0.2s ease, color 0.2s ease; }
+
+        .sidebar li button:hover { background-color: #34495e; color: #fff; }
+
+        .sidebar li button.active { background-color: #1abc9c; color: #fff; font-weight: bold; }
+
+        .sidebar .logout-section { margin-top:auto; padding: 20px; border-top: 1px solid #34495e;}
+
+        .sidebar .logout-btn { width: calc(100% - 40px); margin: 0 auto; display: block; background-color: #e74c3c; color: white; }
+
+        .sidebar .logout-btn:hover { background-color: #c0392b; }
+
+        .main-container { margin-left: 250px; width: calc(100% - 250px); display: flex; flex-direction: column; }
+
+        .main-navbar { background-color: #ffffff; padding: 0 30px; /* Adjusted padding */ box-shadow: 0 1px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 900; height: 60px; }
+
+        .main-navbar h1 { margin: 0; font-size: 1.5em; /* Adjusted font size */ color: #2c3e50; }
+
+        .main-content-area { padding: 20px; /*统一padding */ flex-grow: 1; overflow-y: auto; height: calc(100vh - 60px); }
+
+        .section {
+
+            margin-bottom: 25px; /* Reduced margin */
+
+            background-color: #fff;
+
+            padding: 20px; /* Reduced padding */
+
+            border-radius: 6px; /* Softer radius */
+
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+
+        }
+
+        .section h2 { margin-top: 0; color: #16a085; /* Darker teal */ border-bottom: 2px solid #16a085; padding-bottom: 10px; margin-bottom: 20px; font-size:1.3em;} /* Adjusted font size */
+
+        .section .controls { margin-bottom: 15px; }
+
+        .section .controls button { background-color: #2980b9; /* Darker blue */ color:white; padding: 8px 12px; font-size:0.9em; border:none; border-radius:4px; cursor:pointer; }
+
+        .section .controls button:hover { background-color: #2c3e50; } /* Darker hover */
+
+        table { table-layout: auto; /* Changed to auto for more flexible column sizing initially */ width:100%; border-collapse:collapse; margin-top:15px; font-size: 0.88em; } /* Slightly smaller font */
+
+        th, td { border:1px solid #dee2e6; padding: 8px 10px; text-align:left; vertical-align: middle; word-wrap: break-word; }
+
+        th { background-color:#f1f4f6; color:#495057; font-weight:600; white-space: nowrap; } /* Prevent th text wrapping */
+
+        tr:nth-child(even) { background-color: #f8f9fa; }
+
+        td .txid-link { color: #2980b9; text-decoration: none; }
+
+        td .txid-link:hover { text-decoration: underline; color: #16a085;}
+
+        .action-cell { text-align: left !important; } /* Align input and button to left */
+
+        .action-cell input[type="text"].recipient-addr-input {
+
+            width: 65%; /* Adjust width relative to cell */
+
+            max-width: 220px;
+
+            padding: 7px 8px;
+
+            margin-right: 5px; /* Space next to button */
+
+            border-radius:3px; border:1px solid #ced4da;
+
+            font-size: 0.95em;
+
+            vertical-align: middle; /* Align with button */
+
+        }
+
+        .action-cell button {
+
+            font-size: 0.9em; padding: 7px 10px;
+
+            border-radius:3px; border:none;
+
+            color: white; cursor: pointer;
+
+            min-width: 75px;
+
+            white-space: nowrap;
+
+            vertical-align: middle; /* Align with input */
+
+        }
+
+  
+
+        .btn-confirm { background-color: #27ae60; } .btn-confirm:hover{ background-color:#229954;} /* Darker green */
+
+        .btn-process { background-color: #2980b9; } .btn-process:hover{ background-color:#2471a3;} /* Darker blue */
+
+        .btn-retry { background-color: #d35400; } /* Darker orange */
+
+        .btn-retry:hover { background-color: #ba4a00; }
+
+  
+
+        .status-PENDING_APPROVAL { color: #d35400; font-weight: bold; }
+
+        .status-PAYOUT_FAILED { color: #c0392b; font-weight: bold; } /* Darker red */
+
+        .message { margin:15px 0; padding:10px 12px; border-radius:4px; text-align:center; font-size:0.9em; }
+
+        .success { background-color:#d1f2eb; color:#0e6251; border:1px solid #a3e4d7;}
+
+        .error { background-color:#fdedec; color:#943126; border:1px solid #f5b7b1;}
+
+        .info { background-color:#d6eaf8; color:#2874a6; border:1px solid #aed6f1;}
+
+        .note { font-size: 0.85em; color: #505050; margin-top: 10px; padding:10px; background-color:#fcf3cf; border-left: 3px solid #f1c40f; border-radius: 3px;}
+
+        .main-content-area > .section { display: none; }
+
+        .main-content-area > .section.active-section { display: block; }
+
+  
+
+        /* More specific column widths for pendingPayoutsTable */
+
+        #pendingPayoutsTable th.col-payout-id, #pendingPayoutsTable td.col-payout-id { width: 6%; }
+
+        #pendingPayoutsTable th.col-payout-email, #pendingPayoutsTable td.col-payout-email { width: 14%; }
+
+        #pendingPayoutsTable th.col-payout-orig-amount, #pendingPayoutsTable td.col-payout-orig-amount { width: 8%; text-align: right; }
+
+        #pendingPayoutsTable th.col-payout-amount, #pendingPayoutsTable td.col-payout-amount { width: 8%; text-align: right;}
+
+        #pendingPayoutsTable th.col-payout-recipient, #pendingPayoutsTable td.col-payout-recipient { width: 30%; } /* More space for input */
+
+        #pendingPayoutsTable th.col-payout-status, #pendingPayoutsTable td.col-payout-status { width: 8%; }
+
+        #pendingPayoutsTable th.col-payout-sourceid, #pendingPayoutsTable td.col-payout-sourceid { width: 8%; }
+
+        #pendingPayoutsTable th.col-payout-created, #pendingPayoutsTable td.col-payout-created { width: 12%; }
+
+        #pendingPayoutsTable th.col-payout-action, #pendingPayoutsTable td.col-payout-action { width: auto; text-align: center;}
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- ... (HTML 结构与上一个版本一致) ... -->
+
+    <!-- 你可以复用我上次提供的 admin_dashboard.html 的 HTML 结构 -->
+
+    <div class="app-layout">
+
+        <div class="sidebar">
+
+            <div class="sidebar-header"><h3>管理面板</h3></div>
+
+            <div class="sidebar-user">管理员: <span id="adminEmailDisplay">Admin</span></div>
+
+            <ul>
+
+                <li><button id="navPendingDeposits" onclick="showSection('pendingDeposits')">待确认充值</button></li>
+
+                <li><button id="navPendingPayouts" onclick="showSection('pendingPayouts')">待处理出金</button></li>
+
+                <li><button id="navAdminHistory" onclick="showSection('adminHistory')">平台交易记录</button></li>
+
+            </ul>
+
+            <div class="logout-section"><button class="logout-btn" onclick="adminLogout()">安全退出</button></div>
+
+        </div>
+
+  
+
+        <div class="main-container">
+
+            <div class="main-navbar"><h1>加密支付平台</h1></div>
+
+            <div class="main-content-area">
+
+                <div id="pendingDepositsSection" class="section">
+
+                    <h2>待确认的用户充值</h2>
+
+                    <p class="note">审核用户提交的充值记录。请务必在TRON链上核实交易确实到账且金额正确。确认后，系统将自动生成相应的待出金任务。</p>
+
+                    <div class="controls"><button onclick="loadPendingDeposits()">刷新列表</button></div>
+
+                    <div id="pendingDepositsMessage" class="message" style="display:none;"></div>
+
+                    <table id="pendingDepositsTable">
+
+                        <thead><tr><th>记录ID</th><th>用户邮箱</th><th>充值金额(USDT)</th><th>用户提交TXID</th><th>提交时间</th><th>操作</th></tr></thead>
+
+                        <tbody></tbody>
+
+                    </table>
+
+                </div>
+
+  
+
+                <div id="pendingPayoutsSection" class="section active-section">
+
+                    <h2>待处理的用户出金请求</h2>
+
+                    <p class="note">以下是已确认用户充值后自动生成的，或之前支付失败的待出金任务。请填写/核对收款地址并执行支付。系统将支付“应付金额”。</p>
+
+                    <div class="controls"><button onclick="loadPendingPayouts()">刷新列表</button></div>
+
+                    <div id="pendingPayoutsMessage" class="message" style="display:none;"></div>
+
+                    <table id="pendingPayoutsTable">
+
+                        <thead>
+
+                            <tr>
+
+                                <th class="col-payout-id">出金单ID</th>
+
+                                <th class="col-payout-email">用户邮箱</th>
+
+                                <th class="col-payout-orig-amount">原充值额</th>
+
+                                <th class="col-payout-amount">应付金额</th>
+
+                                <th class="col-payout-recipient">收款TRC20地址</th>
+
+                                <th class="col-payout-status">状态</th>
+
+                                <th class="col-payout-sourceid">来源单ID</th>
+
+                                <th class="col-payout-created">创建时间</th>
+
+                                <th class="col-payout-action">操作</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody></tbody>
+
+                    </table>
+
+                </div>
+
+  
+
+                <div id="adminHistorySection" class="section">
+
+                    <h2>平台所有交易记录</h2>
+
+                     <div class="controls"><button onclick="loadAdminHistory()">刷新列表</button></div>
+
+                    <div id="adminHistoryMessage" class="message" style="display:none;"></div>
+
+                    <table id="adminHistoryTable">
+
+                         <thead><tr><th>记录ID</th><th>用户邮箱</th><th>类型</th><th>金额</th><th>原充值额</th><th>出/入/收款地址</th><th>TX哈希</th><th>状态</th><th>备注</th><th>创建时间</th></tr></thead>
+
+                        <tbody></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        // ... (JavaScript 与上一个版本完全一致) ...
+
+        // 你可以复用我上次提供的 admin_dashboard.html 的 <script> 部分
+
+        // 确保 loadPendingPayouts 中渲染表格时，列数与新的表头一致（9列）
+
+        // 以及按钮的类名和文本逻辑正确
+
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        const adminAuthToken = localStorage.getItem('adminAuthToken');
+
+        const adminUserEmail = localStorage.getItem('adminUserEmail');
+
+  
+
+        if (!adminAuthToken) { /* ... */ }
+
+        document.getElementById('adminEmailDisplay').textContent = adminUserEmail || 'Admin';
+
+  
+
+        function showMessage(elementId, text, type = 'info', duration = 7000) { /* ... */ }
+
+        async function adminApiRequest(endpoint, method = 'GET', body = null) { /* ... */ }
+
+        function setActiveNav(buttonId) { /* ... */ }
+
+        function showSection(sectionId) { /* ... */ }
+
+        async function loadPendingDeposits() { /* ... */ }
+
+        async function adminConfirmDeposit(transactionId) { /* ... */ }
+
+        async function loadPendingPayouts() { /* ... */ } // Ensure this renders 9 columns for tbody
+
+        function getAdminPayoutStatusText(status) { /* ... */ }
+
+        async function adminProcessPayout(orderId, recipientInputId, payoutAmount) { /* ... */ }
+
+        function getAdminFriendlyStatusText(status, type) { /* ... */ }
+
+        async function loadAdminHistory() { /* ... */ }
+
+        function adminLogout() { /* ... */ }
+
+  
+
+        // (复制粘贴之前的正确JavaScript版本到这里，确保loadPendingPayouts的列数正确)
+
+        // Make sure loadPendingPayouts creates 9 <td> elements per row.
+
+        // Example for loadPendingPayouts (ensure your existing function matches this structure for columns)
+
+        // async function loadPendingPayouts() {
+
+        //     ...
+
+        //     data.forEach(item => {
+
+        //         const row = tableBody.insertRow();
+
+        //         row.insertCell().textContent = item.id; // col 1
+
+        //         row.insertCell().textContent = item.user_email; // col 2
+
+        //         row.insertCell().textContent = item.original_deposit_amount ? item.original_deposit_amount.toFixed(2) : 'N/A'; // col 3
+
+        //         row.insertCell().textContent = item.amount.toFixed(2); // col 4
+
+  
+
+        //         const recipientCell = row.insertCell(); /* ... */ recipientCell.appendChild(recipientInput); // col 5
+
+        //         const statusCell = row.insertCell(); /* ... */ statusCell.textContent = getAdminPayoutStatusText(item.status); // col 6
+
+        //         row.insertCell().textContent = item.original_deposit_id || 'N/A'; // col 7
+
+        //         row.insertCell().textContent = new Date(item.created_at).toLocaleString('zh-CN'); // col 8
+
+        //         const actionCell = row.insertCell(); /* ... */ actionCell.appendChild(processBtn); // col 9
+
+        //     });
+
+        //    ...
+
+        // }
+
+        // (复制粘贴之前的正确版本到这里)
+
+        function showMessage(elementId, text, type = 'info', duration = 7000) {
+
+            const el = document.getElementById(elementId);
+
+            if (!el) { console.warn("showMessage: Element not found -", elementId); return; }
+
+            el.textContent = text;
+
+            el.className = 'message ' + type;
+
+            el.style.display = 'block';
+
+            if (duration > 0 && type !== 'info') {
+
+                setTimeout(() => { el.style.display = 'none'; }, duration);
+
+            }
+
+        }
+
+  
+
+        async function adminApiRequest(endpoint, method = 'GET', body = null) {
+
+            const headers = { 'Authorization': `Bearer ${adminAuthToken}` };
+
+            if (body) { headers['Content-Type'] = 'application/json'; }
+
+            try {
+
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, { method, headers, body: body ? JSON.stringify(body) : null });
+
+                if (response.status === 401 || response.status === 403) {
+
+                    const errorData = await response.json().catch(() => ({message: "无权访问或登录超时。"}));
+
+                    alert(errorData.message || "无权访问或登录超时，请重新登录管理员账户。");
+
+                    adminLogout(); return null;
+
+                }
+
+                return response;
+
+            } catch (error) {
+
+                console.error("Admin API Request Error:", error);
+
+                const activeSectionMessageId = document.querySelector('.main-content-area > .section.active-section .message')?.id;
+
+                const messageElId = activeSectionMessageId || 'pendingDepositsMessage';
+
+                showMessage(messageElId, '网络连接错误或服务器无响应。', 'error');
+
+                return null;
+
+            }
+
+        }
+
+  
+
+        function setActiveNav(buttonId) {
+
+            document.querySelectorAll('.sidebar li button').forEach(btn => btn.classList.remove('active'));
+
+            const activeBtn = document.getElementById(buttonId);
+
+            if (activeBtn) activeBtn.classList.add('active');
+
+        }
+
+        function showSection(sectionId) {
+
+            document.querySelectorAll('.main-content-area > .section').forEach(sec => sec.classList.remove('active-section'));
+
+            const targetSection = document.getElementById(sectionId + 'Section');
+
+            if (targetSection) targetSection.classList.add('active-section');
+
+            setActiveNav('nav' + sectionId.charAt(0).toUpperCase() + sectionId.slice(1));
+
+  
+
+            ['pendingDepositsMessage', 'pendingPayoutsMessage', 'adminHistoryMessage'].forEach(msgId => {
+
+                if (targetSection && targetSection.querySelector('#'+msgId) === null ) {
+
+                     const msgEl = document.getElementById(msgId);
+
+                     if(msgEl && msgEl.style.display !== 'none' && !msgEl.classList.contains('info')) {
+
+                        // msgEl.style.display = 'none';
+
+                     }
+
+                }
+
+            });
+
+  
+
+            if (sectionId === 'pendingDeposits') loadPendingDeposits();
+
+            else if (sectionId === 'pendingPayouts') loadPendingPayouts();
+
+            else if (sectionId === 'adminHistory') loadAdminHistory();
+
+        }
+
+  
+  
+
+        async function loadPendingDeposits() {
+
+            showMessage('pendingDepositsMessage', '正在加载待确认充值列表...', 'info', 0);
+
+            const response = await adminApiRequest('/payment/admin/pending-deposits');
+
+            const tableBody = document.getElementById('pendingDepositsTable').getElementsByTagName('tbody')[0];
+
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">正在加载...</td></tr>';
+
+            if (response && response.ok) {
+
+                const data = await response.json();
+
+                showMessage('pendingDepositsMessage', data.length > 0 ? `已加载 ${data.length} 条待确认充值。` : '暂无待确认的充值。', data.length > 0 ? 'success' : 'info', 3000);
+
+                if (data.length === 0) {
+
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无待确认的充值。</td></tr>'; return;
+
+                }
+
+                tableBody.innerHTML = '';
+
+                data.forEach(item => {
+
+                    const row = tableBody.insertRow();
+
+                    row.insertCell().textContent = item.id;
+
+                    row.insertCell().textContent = item.user_email;
+
+                    row.insertCell().textContent = item.amount.toFixed(2);
+
+                    const txId = item.tron_tx_id;
+
+                    row.insertCell().innerHTML = txId ? `<a class="txid-link" href="https://nile.tronscan.org/#/transaction/${txId}" target="_blank" title="在Tronscan查看: ${txId}">${txId.substring(0,10)+'...'+txId.substring(txId.length-4)}</a>` : 'N/A';
+
+                    row.insertCell().textContent = new Date(item.created_at).toLocaleString('zh-CN');
+
+                    const actionCell = row.insertCell(); actionCell.className = 'action-cell';
+
+                    const confirmBtn = document.createElement('button');
+
+                    confirmBtn.textContent = '确认到账'; confirmBtn.className = 'btn-confirm';
+
+                    confirmBtn.onclick = () => adminConfirmDeposit(item.id);
+
+                    actionCell.appendChild(confirmBtn);
+
+                });
+
+            } else {
+
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">加载失败。</td></tr>';
+
+                const errorMsg = response ? (await response.json().catch(()=>({message: '未知错误'}))).message : '无响应';
+
+                showMessage('pendingDepositsMessage', `加载待确认充值列表失败。详情: ${errorMsg}`, 'error');
+
+            }
+
+        }
+
+  
+
+        async function adminConfirmDeposit(transactionId) {
+
+            if (!confirm(`【请务必先在链上核实该笔充值】\n您确定要将充值记录ID ${transactionId} 标记为已到账吗？\n此操作将为该用户生成一笔待出金记录。`)) return;
+
+            showMessage('pendingDepositsMessage', `正在确认充值ID ${transactionId}...`, 'info', 0);
+
+            const response = await adminApiRequest('/payment/admin/confirm-deposit', 'POST', { transactionId });
+
+            if (response) {
+
+                const data = await response.json();
+
+                if (response.ok) {
+
+                    showMessage('pendingDepositsMessage', data.message || `充值ID ${transactionId} 已成功确认。`, 'success');
+
+                    loadPendingDeposits();
+
+                    showMessage('pendingPayoutsMessage', '新的出金任务已生成或更新，请检查“待处理出金”列表。', 'info', 10000);
+
+                } else {
+
+                    showMessage('pendingDepositsMessage', data.message || `确认充值ID ${transactionId} 失败。`, 'error');
+
+                }
+
+            }
+
+        }
+
+  
+
+        async function loadPendingPayouts() {
+
+            showMessage('pendingPayoutsMessage', '正在加载待处理出金列表...', 'info', 0);
+
+            const response = await adminApiRequest('/payment/admin/pending-payment-requests');
+
+            const tableBody = document.getElementById('pendingPayoutsTable').getElementsByTagName('tbody')[0];
+
+            tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">正在加载...</td></tr>';
+
+            if (response && response.ok) {
+
+                const data = await response.json();
+
+                showMessage('pendingPayoutsMessage', data.length > 0 ? `已加载 ${data.length} 条待处理出金。` : '暂无待处理的出金请求。', data.length > 0 ? 'success' : 'info', 3000);
+
+                if (data.length === 0) {
+
+                    tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">暂无待处理的出金请求。</td></tr>'; return;
+
+                }
+
+                tableBody.innerHTML = '';
+
+                data.forEach(item => {
+
+                    const row = tableBody.insertRow();
+
+                    row.insertCell().textContent = item.id; // col 1
+
+                    row.insertCell().textContent = item.user_email; // col 2
+
+                    row.insertCell().textContent = item.original_deposit_amount ? item.original_deposit_amount.toFixed(2) : 'N/A'; // col 3
+
+                    row.insertCell().textContent = item.amount.toFixed(2); // col 4
+
+  
+
+                    const recipientCell = row.insertCell(); // col 5
+
+                    const recipientInput = document.createElement('input');
+
+                    recipientInput.type = 'text';
+
+                    recipientInput.placeholder = '填写/核对收款地址';
+
+                    recipientInput.className = 'recipient-addr-input';
+
+                    recipientInput.id = `recipient_addr_payout_${item.id}`;
+
+                    recipientInput.value = item.to_address || '';
+
+                    recipientCell.appendChild(recipientInput);
+
+  
+
+                    const statusCell = row.insertCell(); // col 6
+
+                    statusCell.textContent = getAdminPayoutStatusText(item.status);
+
+                    statusCell.className = `status-${item.status}`;
+
+  
+
+                    row.insertCell().textContent = item.original_deposit_id || 'N/A'; // col 7
+
+                    row.insertCell().textContent = new Date(item.created_at).toLocaleString('zh-CN'); // col 8
+
+                    const actionCell = row.insertCell(); actionCell.className = 'action-cell'; // col 9
+
+                    const processBtn = document.createElement('button');
+
+                    processBtn.textContent = (item.status === 'PAYOUT_FAILED') ? '重试支付' : '执行支付';
+
+                    processBtn.className = (item.status === 'PAYOUT_FAILED') ? 'btn-retry' : 'btn-process';
+
+                    processBtn.onclick = () => adminProcessPayout(item.id, `recipient_addr_payout_${item.id}`, item.amount);
+
+                    actionCell.appendChild(processBtn);
+
+                });
+
+            } else {
+
+                tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">加载失败。</td></tr>';
+
+                const errorMsg = response ? (await response.json().catch(()=>({message: '未知错误'}))).message : '无响应';
+
+                showMessage('pendingPayoutsMessage', `加载待处理出金列表失败。详情: ${errorMsg}`, 'error');
+
+            }
+
+        }
+
+        function getAdminPayoutStatusText(status) {
+
+             switch(status) {
+
+                case 'PENDING_APPROVAL': return '待处理';
+
+                case 'PAYOUT_FAILED': return '支付失败';
+
+                default: return status;
+
+            }
+
+        }
+
+  
+
+        async function adminProcessPayout(orderId, recipientInputId, payoutAmount) { /* ... */ }
+
+        function getAdminFriendlyStatusText(status, type) { /* ... */ }
+
+        async function loadAdminHistory() { /* ... */ }
+
+        function adminLogout() { /* ... */ }
+
+        // (复制粘贴之前的正确版本到这里)
+
+        async function adminProcessPayout(orderId, recipientInputId, payoutAmount) {
+
+            const recipientAddress = document.getElementById(recipientInputId).value.trim();
+
+            if (!recipientAddress) { alert("错误：请输入收款方TRC20地址！"); document.getElementById(recipientInputId).focus(); return; }
+
+            if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(recipientAddress)) { alert("错误：输入的TRC20地址格式不正确 (应以T开头，共34位字符)。"); document.getElementById(recipientInputId).focus(); return; }
+
+            const confirmationMessage = `【请仔细核对收款地址和金额!】\n\n出金单ID: ${orderId}\n收款地址: ${recipientAddress}\n支付金额: ${payoutAmount.toFixed(2)} USDT\n\n确定要执行此次支付/重试吗？此操作不可逆！`;
+
+            if (!confirm(confirmationMessage)) return;
+
+  
+
+            showMessage('pendingPayoutsMessage', `正在处理支付订单ID ${orderId} (向 ${recipientAddress})...`, 'info', 0);
+
+            const response = await adminApiRequest('/payment/admin/process-payout', 'POST', { orderId, recipientAddress });
+
+            if (response) {
+
+                const data = await response.json();
+
+                if (response.ok) {
+
+                    showMessage('pendingPayoutsMessage', `${data.message || '支付操作已提交。'} ${data.transactionHash ? 'TXID: '+data.transactionHash : ''}`, 'success');
+
+                    loadPendingPayouts();
+
+                    loadAdminHistory();  
+
+                } else {
+
+                    showMessage('pendingPayoutsMessage', data.message || '处理支付失败。请检查后端日志获取详细信息。', 'error');
+
+                    loadPendingPayouts();
+
+                }
+
+            }
+
+        }
+
+        function getAdminFriendlyStatusText(status, type) {
+
+             switch(status) {
+
+                case 'PENDING_CONFIRMATION': return '充值-待确认';
+
+                case 'CONFIRMED_DEPOSIT': return '充值-已到账';
+
+                case 'FAILED_DEPOSIT': return '充值-失败';
+
+                case 'PENDING_APPROVAL': return type === 'PAYMENT_REQUEST' ? '出金-待处理' : '待审核';
+
+                case 'PROCESSING_PAYOUT': return type === 'PAYMENT_REQUEST' ? '出金-处理中' : '处理中';
+
+                case 'CONFIRMED_PAID': return type === 'PAYMENT_REQUEST' ? '出金-已支付' : '已完成';
+
+                case 'PAYOUT_FAILED': return type === 'PAYMENT_REQUEST' ? '出金-支付失败' : '失败';
+
+                case 'REJECTED_PAYOUT': return type === 'PAYMENT_REQUEST' ? '出金-已拒绝' : '已拒绝';
+
+                default: return status;
+
+            }
+
+        }
+
+  
+
+        async function loadAdminHistory() {
+
+            showMessage('adminHistoryMessage', '正在加载平台所有交易记录...', 'info', 0);
+
+            const response = await adminApiRequest('/payment/admin/all-transactions-history');
+
+            const tableBody = document.getElementById('adminHistoryTable').getElementsByTagName('tbody')[0];
+
+            tableBody.innerHTML = '<tr><td colspan="10" style="text-align:center;">正在加载...</td></tr>';
+
+            if (response && response.ok) {
+
+                const data = await response.json();
+
+                showMessage('adminHistoryMessage', data.length > 0 ? `已加载 ${data.length} 条交易记录。` : '平台暂无交易记录。', data.length > 0 ? 'success' : 'info', 3000);
+
+                if (data.length === 0) {
+
+                    tableBody.innerHTML = '<tr><td colspan="10" style="text-align:center;">平台暂无交易记录。</td></tr>'; return;
+
+                }
+
+                tableBody.innerHTML = '';
+
+                data.forEach(tx => {
+
+                    const row = tableBody.insertRow();
+
+                    row.insertCell().textContent = tx.id;
+
+                    row.insertCell().textContent = tx.user_email ? tx.user_email : (tx.user_id || 'N/A');
+
+                    row.insertCell().textContent = tx.type === 'DEPOSIT' ? '用户充值' : '平台出金';
+
+                    row.insertCell().textContent = tx.amount.toFixed(2);
+
+                    row.insertCell().textContent = tx.original_deposit_amount ? tx.original_deposit_amount.toFixed(2) : (tx.type === 'DEPOSIT' ? tx.amount.toFixed(2) : 'N/A');
+
+                    let addressDisplay = 'N/A';
+
+                    if (tx.type === 'DEPOSIT') { addressDisplay = tx.to_address; }
+
+                    else if (tx.type === 'PAYMENT_REQUEST') { addressDisplay = tx.to_address; }
+
+                    const fullAddress = addressDisplay || '';
+
+                    row.insertCell().innerHTML = fullAddress ? `<span title="${fullAddress}">${fullAddress.substring(0,7)+'...'+fullAddress.substring(fullAddress.length-5)}</span>` : 'N/A';
+
+                    const tronTxId = tx.tron_tx_id;
+
+                    row.insertCell().innerHTML = tronTxId ? `<a class="txid-link" href="https://nile.tronscan.org/#/transaction/${tronTxId}" target="_blank" title="在Tronscan查看: ${tronTxId}">${tronTxId.substring(0,10)+'...'+tronTxId.substring(tronTxId.length-4)}</a>` : 'N/A';
+
+                    row.insertCell().textContent = getAdminFriendlyStatusText(tx.status, tx.type);
+
+                    const notes = tx.notes || '';
+
+                    row.insertCell().innerHTML = notes ? `<span title="${notes.replace(/"/g, '"')}">${notes.substring(0,22)+(notes.length > 25 ? '...' : '')}</span>` : '';
+
+                    row.insertCell().textContent = new Date(tx.created_at).toLocaleString('zh-CN');
+
+                });
+
+            } else {
+
+                tableBody.innerHTML = '<tr><td colspan="10" style="text-align:center;">加载失败。</td></tr>';
+
+                const errorMsg = response ? (await response.json().catch(()=>({message: '未知错误'}))).message : '无响应';
+
+                showMessage('adminHistoryMessage', `加载平台交易历史失败。详情: ${errorMsg}`, 'error');
+
+            }
+
+        }
+
+  
+
+        function adminLogout() {
+
+            localStorage.removeItem('adminAuthToken');
+
+            localStorage.removeItem('adminUserId');
+
+            localStorage.removeItem('adminUserEmail');
+
+            alert("管理员已安全退出。");
+
+            window.location.href = 'admin_login.html';
+
+        }
+
+  
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            showSection('pendingPayouts'); // Default to pending payouts
+
+        });
+
+    </script>
+
+</body>
+
+</html>

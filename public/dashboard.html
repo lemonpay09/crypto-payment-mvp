@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>用户主面板 - 加密支付平台</title>
+
+    <style>
+
+        body { font-family: "Microsoft YaHei", "SimSun", sans-serif; margin: 0; background-color: #f4f7f6; color: #333; }
+
+        .navbar { background-color: #007bff; padding: 15px 30px; color: white; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        .navbar h1 { margin: 0; font-size: 1.5em; }
+
+        .navbar .user-info { font-size: 0.9em; }
+
+        .navbar button { background-color: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; transition: background-color 0.3s ease; }
+
+        .navbar button:hover { background-color: #c82333; }
+
+        .container { max-width: 900px; margin: 30px auto; padding: 20px; background-color: #fff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+
+        input[type="text"], input[type="number"], textarea {
+
+            width: calc(100% - 24px); padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 1em;
+
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+
+             border-color: #007bff; box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+
+        }
+
+        button { padding: 10px 15px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 5px; font-size: 1em; transition: background-color 0.3s ease; }
+
+        button:hover { background-color: #218838; }
+
+        .action-button { background-color: #007bff; }
+
+        .action-button:hover { background-color: #0056b3; }
+
+        .section { margin-bottom: 30px; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px; background-color: #fdfdfd; }
+
+        .section h2 { margin-top: 0; color: #0056b3; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 20px;}
+
+        #depositAddressDisplay { background-color: #e9ecef; padding: 15px; font-family: "Courier New", Courier, monospace; border-radius: 4px; word-break: break-all; font-size: 1.1em; color: #495057; margin-bottom: 15px;}
+
+        .message { margin-top:15px; padding:10px; border-radius:4px; text-align: center; }
+
+        .success { background-color:#d4edda; color:#155724; border: 1px solid #c3e6cb;}
+
+        .error { background-color:#f8d7da; color:#721c24; border: 1px solid #f5c6cb;}
+
+        .info { background-color:#d1ecf1; color:#0c5460; border: 1px solid #bee5eb;}
+
+        table { width:100%; border-collapse:collapse; margin-top:15px; font-size: 0.9em; }
+
+        th, td { border:1px solid #ddd; padding:10px; text-align:left; }
+
+        th { background-color:#007bff; color:white; }
+
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .note { font-size: 0.85em; color: #6c757d; margin-top: 10px; }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="navbar">
+
+        <h1>加密支付平台 - 用户中心</h1>
+
+        <div class="user-info">
+
+            欢迎您, <span id="userEmailDisplay">用户</span>!
+
+            <button onclick="logout()">安全退出</button>
+
+        </div>
+
+    </div>
+
+  
+
+    <div class="container">
+
+        <div class="section">
+
+            <h2>步骤 1: 充值 USDT (TRC20 测试网)</h2>
+
+            <p>请向以下平台的测试网地址充值 USDT (TRC20)：</p>
+
+            <div id="depositAddressDisplay">正在加载平台充值地址...</div>
+
+            <p>充值完成后，请在下方填写详细信息并提交：</p>
+
+            <label for="depositAmount">充值金额 (例如: 10.5):</label>
+
+            <input type="number" id="depositAmount" placeholder="请输入您充值的USDT数量">
+
+            <label for="depositTxHash">TRON 交易哈希 (TXID):</label>
+
+            <input type="text" id="depositTxHash" placeholder="请输入您在TRON链上的交易ID">
+
+            <button onclick="confirmDeposit()" class="action-button">我已充值，提交记录</button>
+
+            <div id="depositConfirmMessage" class="message" style="display:none;"></div>
+
+            <p class="note">温馨提示: 提交后，平台将记录您的充值请求，等待管理员审核确认到账。确认后，管理员将为您处理后续的出金操作。</p>
+
+        </div>
+
+  
+
+        <!-- Section for creating payment request has been removed -->
+
+  
+
+        <div class="section">
+
+            <h2>交易历史记录</h2>
+
+            <button onclick="fetchHistory()">刷新交易记录</button>
+
+            <table id="historyTable">
+
+                <thead><tr><th>记录ID</th><th>类型</th><th>金额(USDT)</th><th>原充值额(USDT)</th><th>出/入地址</th><th>TX哈希(TRON)</th><th>状态</th><th>备注</th><th>时间</th></tr></thead>
+
+                <tbody><tr><td colspan="9" style="text-align:center;">正在加载交易记录...</td></tr></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+  
+
+    <script>
+
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        const authToken = localStorage.getItem('authToken'); // For regular users
+
+        const userId = localStorage.getItem('userId');
+
+        const userEmail = localStorage.getItem('userEmail');
+
+  
+
+        if (!authToken) {
+
+            alert("您尚未登录或登录已超时，请重新登录。");
+
+            window.location.href = 'index.html';
+
+        }
+
+        document.getElementById('userEmailDisplay').textContent = userEmail || '用户';
+
+  
+
+        function showMessage(elementId, text, type = 'info', duration = 5000) {
+
+            const el = document.getElementById(elementId);
+
+            if (!el) { console.warn("showMessage: Element not found -", elementId); return; }
+
+            el.textContent = text;
+
+            el.className = 'message ' + type;
+
+            el.style.display = 'block';
+
+            if (duration > 0) {
+
+                setTimeout(() => { el.style.display = 'none'; }, duration);
+
+            }
+
+        }
+
+  
+
+        async function apiRequest(endpoint, method = 'GET', body = null) {
+
+            const headers = { 'Authorization': `Bearer ${authToken}` };
+
+            if (body) {
+
+                headers['Content-Type'] = 'application/json';
+
+            }
+
+            try {
+
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+
+                    method,
+
+                    headers,
+
+                    body: body ? JSON.stringify(body) : null
+
+                });
+
+                if (response.status === 401) {
+
+                    alert("登录已超时或无效，请重新登录。");
+
+                    logout();
+
+                    return null;
+
+                }
+
+                return response;
+
+            } catch (error) {
+
+                console.error("API Request Error:", error);
+
+                showMessage('depositConfirmMessage', '网络连接错误或服务器无响应。', 'error');
+
+                return null;
+
+            }
+
+        }
+
+  
+
+        async function getDepositAddress() {
+
+            const response = await apiRequest('/payment/deposit-address');
+
+            if (response && response.ok) {
+
+                const data = await response.json();
+
+                document.getElementById('depositAddressDisplay').textContent = data.depositAddress || '获取充值地址失败';
+
+            } else {
+
+                document.getElementById('depositAddressDisplay').textContent = '获取充值地址失败，请刷新重试。';
+
+            }
+
+        }
+
+  
+
+        async function confirmDeposit() {
+
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+
+            const transactionHash = document.getElementById('depositTxHash').value;
+
+            if (isNaN(amount) || amount <= 0 || !transactionHash.trim()) {
+
+                showMessage('depositConfirmMessage', '请输入有效的充值金额和交易哈希。', 'error');
+
+                return;
+
+            }
+
+            showMessage('depositConfirmMessage', '正在提交您的充值记录...', 'info', 0);
+
+            const response = await apiRequest('/payment/confirm-deposit', 'POST', { amount, transactionHash });
+
+            if (response) {
+
+                try {
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+
+                        showMessage('depositConfirmMessage', data.message || '充值信息已提交，等待确认。', 'success');
+
+                        document.getElementById('depositAmount').value = '';
+
+                        document.getElementById('depositTxHash').value = '';
+
+                        fetchHistory();
+
+                    } else {
+
+                        showMessage('depositConfirmMessage', data.message || '提交充值信息失败。', 'error');
+
+                    }
+
+                } catch (jsonError) {
+
+                    console.error("Error parsing JSON from confirmDeposit:", jsonError);
+
+                    const textResponse = await response.text(); // Get raw text if not JSON
+
+                    showMessage('depositConfirmMessage', `提交失败，服务器响应异常: ${textResponse.substring(0,100)}`, 'error');
+
+                }
+
+            } else {
+
+                 showMessage('depositConfirmMessage', '提交充值请求失败 (无响应)。', 'error');
+
+            }
+
+        }
+
+  
+  
+
+        function getUserFriendlyStatusText(status, type) {
+
+            switch(status) {
+
+                case 'PENDING_CONFIRMATION': return '充值-待平台确认';
+
+                case 'CONFIRMED_DEPOSIT': return '充值-已到账';
+
+                case 'FAILED_DEPOSIT': return '充值-失败';
+
+                case 'PENDING_APPROVAL': return type === 'PAYMENT_REQUEST' ? '出金-待管理员处理' : '待审核';
+
+                case 'PROCESSING_PAYOUT': return type === 'PAYMENT_REQUEST' ? '出金-处理中' : '处理中';
+
+                case 'CONFIRMED_PAID': return type === 'PAYMENT_REQUEST' ? '出金-已支付' : '已完成';
+
+                case 'PAYOUT_FAILED': return type === 'PAYMENT_REQUEST' ? '出金-支付失败' : '失败';
+
+                case 'REJECTED_PAYOUT': return type === 'PAYMENT_REQUEST' ? '出金-已拒绝' : '已拒绝';
+
+                default: return status;
+
+            }
+
+        }
+
+  
+
+        async function fetchHistory() {
+
+            const response = await apiRequest('/payment/history');
+
+            const tableBody = document.getElementById('historyTable').getElementsByTagName('tbody')[0];
+
+            tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">正在努力加载交易记录...</td></tr>';
+
+            if (response && response.ok) {
+
+                const data = await response.json();
+
+                if (data.length === 0) {
+
+                    tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">暂无交易记录。</td></tr>';
+
+                    return;
+
+                }
+
+                tableBody.innerHTML = '';
+
+                data.forEach(tx => {
+
+                    const row = tableBody.insertRow();
+
+                    row.insertCell().textContent = tx.id;
+
+                    row.insertCell().textContent = tx.type === 'DEPOSIT' ? '用户充值' : '平台出金';
+
+                    row.insertCell().textContent = tx.amount.toFixed(2);
+
+                    row.insertCell().textContent = tx.original_deposit_amount ? tx.original_deposit_amount.toFixed(2) : (tx.type === 'DEPOSIT' ? tx.amount.toFixed(2) : 'N/A');
+
+                    let addressDisplay = 'N/A';
+
+                    if (tx.type === 'DEPOSIT') {
+
+                        addressDisplay = tx.to_address; // Platform deposit address
+
+                    } else if (tx.type === 'PAYMENT_REQUEST') {
+
+                        addressDisplay = tx.to_address; // Recipient address for payout
+
+                    }
+
+                    row.insertCell().textContent = addressDisplay && addressDisplay.length > 15 ? addressDisplay.substring(0,7)+'...'+addressDisplay.substring(addressDisplay.length-5) : addressDisplay;
+
+  
+
+                    const tronTxId = tx.tron_tx_id;
+
+                    row.insertCell().innerHTML = tronTxId ? `<a href="https://nile.tronscan.org/#/transaction/${tronTxId}" target="_blank" title="${tronTxId}">${tronTxId.substring(0,10)+'...'}</a>` : 'N/A';
+
+                    row.insertCell().textContent = getUserFriendlyStatusText(tx.status, tx.type);
+
+                    row.insertCell().textContent = tx.notes ? (tx.notes.length > 30 ? tx.notes.substring(0,27)+'...' : tx.notes) : '';
+
+                    row.insertCell().textContent = new Date(tx.created_at).toLocaleString('zh-CN');
+
+                });
+
+            } else {
+
+                tableBody.innerHTML = '<tr><td colspan="9" style="text-align:center;">加载交易记录失败，请稍后重试。</td></tr>';
+
+            }
+
+        }
+
+  
+
+        function logout() {
+
+            localStorage.removeItem('authToken');
+
+            localStorage.removeItem('userId');
+
+            localStorage.removeItem('userEmail');
+
+            alert("您已安全退出。");
+
+            window.location.href = 'index.html';
+
+        }
+
+  
+
+        // Initial data load
+
+        getDepositAddress();
+
+        fetchHistory();
+
+    </script>
+
+</body>
+
+</html>

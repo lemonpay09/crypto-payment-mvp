@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>加密支付平台 - 登录/注册</title>
+
+    <style>
+
+        body { font-family: "Microsoft YaHei", "SimSun", sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+
+        .container { max-width: 400px; margin: 50px auto; padding: 30px; border: 1px solid #ddd; border-radius: 8px; background-color: #fff; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+        h2 { text-align: center; color: #007bff; margin-bottom: 25px;}
+
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+
+        input[type="email"], input[type="password"] {
+
+            width: calc(100% - 22px); padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+
+            font-size: 16px;
+
+        }
+
+        input[type="email"]:focus, input[type="password"]:focus {
+
+            border-color: #007bff;
+
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+
+        }
+
+        button {
+
+            width: 100%; padding: 12px 15px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; transition: background-color 0.3s ease;
+
+        }
+
+        button:hover { background-color: #0056b3; }
+
+        .message { margin-top:15px; padding:10px; border-radius:4px; text-align: center; }
+
+        .success { background-color:#d4edda; color:#155724; border: 1px solid #c3e6cb;}
+
+        .error { background-color:#f8d7da; color:#721c24; border: 1px solid #f5c6cb;}
+
+        hr { margin: 30px 0; border: 0; border-top: 1px solid #eee; }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>用户注册</h2>
+
+        <label for="regEmail">邮箱地址:</label>
+
+        <input type="email" id="regEmail" placeholder="请输入您的邮箱">
+
+        <label for="regPassword">设置密码:</label>
+
+        <input type="password" id="regPassword" placeholder="请输入您的密码">
+
+        <button onclick="registerUser()">注册</button>
+
+        <div id="regMessage" class="message" style="display:none;"></div>
+
+  
+
+        <hr>
+
+  
+
+        <h2>用户登录</h2>
+
+        <label for="loginEmail">邮箱地址:</label>
+
+        <input type="email" id="loginEmail" placeholder="请输入您的邮箱">
+
+        <label for="loginPassword">登录密码:</label>
+
+        <input type="password" id="loginPassword" placeholder="请输入您的密码">
+
+        <button onclick="loginUser()">登录</button>
+
+        <div id="loginMessage" class="message" style="display:none;"></div>
+
+    </div>
+
+  
+
+    <script>
+
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+  
+
+        function showMessage(elementId, text, type = 'info', duration = 5000) {
+
+            const el = document.getElementById(elementId);
+
+            el.textContent = text;
+
+            el.className = 'message ' + type;
+
+            el.style.display = 'block';
+
+            if (duration > 0) {
+
+                setTimeout(() => { el.style.display = 'none'; }, duration);
+
+            }
+
+        }
+
+  
+
+        async function registerUser() {
+
+            const email = document.getElementById('regEmail').value;
+
+            const password = document.getElementById('regPassword').value;
+
+            if (!email || !password) {
+
+                showMessage('regMessage', '邮箱和密码不能为空！', 'error');
+
+                return;
+
+            }
+
+            if (password.length < 6) {
+
+                showMessage('regMessage', '密码长度至少为6位！', 'error');
+
+                return;
+
+            }
+
+            try {
+
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+
+                    method: 'POST',
+
+                    headers: { 'Content-Type': 'application/json' },
+
+                    body: JSON.stringify({ email, password })
+
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+
+                    showMessage('regMessage', data.message || '注册成功！您现在可以登录了。', 'success');
+
+                    document.getElementById('regEmail').value = '';
+
+                    document.getElementById('regPassword').value = '';
+
+                } else {
+
+                    showMessage('regMessage', data.message || '注册失败，请稍后再试。', 'error');
+
+                }
+
+            } catch (error) {
+
+                console.error("Registration Error:", error);
+
+                showMessage('regMessage', '网络错误或服务器未响应。', 'error');
+
+            }
+
+        }
+
+  
+
+        async function loginUser() {
+
+            const email = document.getElementById('loginEmail').value;
+
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+
+                showMessage('loginMessage', '邮箱和密码不能为空！', 'error');
+
+                return;
+
+            }
+
+            try {
+
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+
+                    method: 'POST',
+
+                    headers: { 'Content-Type': 'application/json' },
+
+                    body: JSON.stringify({ email, password })
+
+                });
+
+                const data = await response.json(); // Always try to parse JSON
+
+                if (response.ok && data.token) {
+
+                    // For regular user login, we don't check for admin ID here.
+
+                    // Admin users should use the admin_login.html page.
+
+                    localStorage.setItem('authToken', data.token);
+
+                    localStorage.setItem('userId', data.userId);
+
+                    localStorage.setItem('userEmail', data.email);
+
+                    showMessage('loginMessage', '登录成功！正在跳转到用户主面板...', 'success');
+
+                    setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
+
+                } else {
+
+                    showMessage('loginMessage', data.message || '登录失败，请检查您的邮箱和密码。', 'error');
+
+                }
+
+            } catch (error) {
+
+                console.error("Login Error:", error);
+
+                showMessage('loginMessage', '网络错误或服务器未响应。', 'error');
+
+            }
+
+        }
+
+    </script>
+
+</body>
+
+</html>
