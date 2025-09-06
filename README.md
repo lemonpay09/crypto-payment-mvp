@@ -1,5 +1,3 @@
-Node：
-https://share.note.youdao.com/s/DByP6yOj
 
 
 1.用户向我的账户支付usdt，并在用户界面填写支付金额和交易哈希，确定。
